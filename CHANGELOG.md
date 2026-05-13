@@ -65,3 +65,14 @@ All notable changes to FarmConnect SA are tracked in this file.
  tests/test_smoke.py                          |  14 +++++++++++
  7 files changed, 81 insertions(+), 20 deletions(-)
 
+## 2026-05-13 17:49:04 UTC
+
+- dfcb692dd7991fa555dd6111492359e9024574d8: fix(iter-2): address test failures [passed=1(+1) failed=0(+0)]
+
+.build_log.jsonl                                      |   1 +
+ .vibecoder_checkpoint.json                            |  18 ++++++++++++------
+ CHANGELOG.md                                          |  13 +++++++++++++
+ package.json                                          |   5 +----
+ .../test_smoke.cpython-313-pytest-8.3.5.pyc           | Bin 0 -> 2711 bytes
+ 5 files changed, 27 insertions(+), 10 deletions(-)
+
