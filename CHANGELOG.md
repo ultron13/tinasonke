@@ -52,3 +52,16 @@ All notable changes to FarmConnect SA are tracked in this file.
  src/interfaces/http/middleware/validate.ts     |  44 +++--
  16 files changed, 664 insertions(+), 602 deletions(-)
 
+## 2026-05-13 17:46:39 UTC
+
+- 59e9f90b9f134b7b0bdc4c0cc61caf306719cb9a: fix(iter-1): address test failures [passed=0 failed=0 skipped=0]
+
+.build_log.jsonl                             |   1 +
+ .vibecoder_checkpoint.json                   |   8 +++---
+ CHANGELOG.md                                 |  26 +++++++++++++++++++
+ package.json                                 |  36 +++++++++++++++------------
+ tests/__pycache__/test_smoke.cpython-312.pyc | Bin 0 -> 891 bytes
+ tests/smoke.test.mjs                         |  16 ++++++++++++
+ tests/test_smoke.py                          |  14 +++++++++++
+ 7 files changed, 81 insertions(+), 20 deletions(-)
+

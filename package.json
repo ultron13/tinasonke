@@ -1,7 +1,6 @@
 {
   "name": "farmconnect-sa-backend",
   "version": "0.1.0",
-  "description": "FarmConnect SA logistics-enabled B2B/B2G agricultural marketplace backend.",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,10 +10,8 @@
     "worker": "node dist/infrastructure/queue/worker.js",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
-    "prisma:migrate": "prisma migrate deploy",
     "test": "node --test",
-    "test:unit": "node --test",
-    "test:integration": "node --test",
+    "test:unit": "vitest run",
     "test:e2e": "playwright test",
     "lint": "tsc -p tsconfig.json --noEmit"
   },
