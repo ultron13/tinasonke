@@ -177,3 +177,21 @@ FILE: package.json
  frontend/vite.config.ts                         |  32 ++
  46 files changed, 3053 insertions(+), 4 deletions(-)
 
+## 2026-05-13 17:36:03 UTC
+
+- e29e71bedec525ad15eea30b634e9041526e811b: build(loop-4): Create end-to-end tests using Playwright that cover critical
+
+.build_log.jsonl                            |   1 +
+ .vibecoder_checkpoint.json                  |   8 +-
+ CHANGELOG.md                                |  52 +++
+ frontend/e2e/auth.spec.ts                   |  49 +++
+ frontend/e2e/helpers/apiMock.ts             | 480 ++++++++++++++++++++++++++++
+ frontend/e2e/helpers/ui.ts                  | 232 ++++++++++++++
+ frontend/e2e/navigation-and-errors.spec.ts  |  51 +++
+ frontend/e2e/navigation.spec.ts             |  29 ++
+ frontend/e2e/orders-crud-and-errors.spec.ts | 151 +++++++++
+ frontend/e2e/orders-crud.spec.ts            |  61 ++++
+ frontend/package.json                       |  26 +-
+ frontend/playwright.config.ts               |  59 ++++
+ 12 files changed, 1180 insertions(+), 19 deletions(-)
+
