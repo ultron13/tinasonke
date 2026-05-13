@@ -1,5 +1,9 @@
 # Changelog
 
+All notable changes are documented here.
+
+# Changelog
+
 All notable changes to FarmConnect SA are tracked in this file.
 
 ## 0.1.0 - 2026-05-13
@@ -26,3 +30,25 @@ All notable changes to FarmConnect SA are tracked in this file.
 - Secrets are loaded only from environment variables.
 - Logs redact authorization headers, cookies, tokens, API keys, and secret values.
 - CI runs high-severity npm audit checks.
+## 2026-05-13 17:43:08 UTC
+
+- 308a38447b7bd7530e78b2312e7a24de58f05847: build(loop-8): Perform a final review. Ensure no missing files, remove dead
+
+.build_log.jsonl                               |   1 +
+ .dockerignore                                  |  20 +-
+ .env.example                                   | 105 +++++-----
+ .github/workflows/ci.yml                       | 145 ++++++--------
+ .vibecoder_checkpoint.json                     |   8 +-
+ CHANGELOG.md                                   | 260 +++----------------------
+ Dockerfile                                     |  55 +++---
+ SECURITY.md                                    |  53 +++++
+ docker-compose.yml                             | 118 +++++------
+ src/infrastructure/config/env.ts               |  85 ++++++--
+ src/infrastructure/logging/logger.ts           |  67 +++----
+ src/interfaces/http/middleware/auth.ts         | 130 +++++++++++--
+ src/interfaces/http/middleware/correlation.ts  |  28 +++
+ src/interfaces/http/middleware/errorHandler.ts |  70 ++++---
+ src/interfaces/http/middleware/security.ts     |  77 ++++++++
+ src/interfaces/http/middleware/validate.ts     |  44 +++--
+ 16 files changed, 664 insertions(+), 602 deletions(-)
+
