@@ -125,3 +125,55 @@ FILE: package.json
  vitest.config.ts                                   |  19 +
  105 files changed, 4502 insertions(+), 1 deletion(-)
 
+## 2026-05-13 17:31:51 UTC
+
+- dbd25a1135e2b55caf1aa2e132c62b4b926c30f6: build(loop-3): Implement the frontend (pages, components, state management,
+
+.build_log.jsonl                                |   1 +
+ .vibecoder_checkpoint.json                      |   8 +-
+ CHANGELOG.md                                    | 115 ++++++
+ frontend/.env.example                           |   2 +
+ frontend/eslint.config.js                       |  43 ++
+ frontend/index.html                             |  17 +
+ frontend/package.json                           |  41 ++
+ frontend/src/App.tsx                            |  36 ++
+ frontend/src/components/AppShell.tsx            |  87 +++++
+ frontend/src/components/EmptyState.tsx          |  14 +
+ frontend/src/components/ErrorAlert.tsx          |  13 +
+ frontend/src/components/ErrorState.tsx          |  21 +
+ frontend/src/components/JsonEditor.test.tsx     |  30 ++
+ frontend/src/components/JsonEditor.tsx          |  37 ++
+ frontend/src/components/LoadingState.tsx        |   8 +
+ frontend/src/components/MetricCard.tsx          |  19 +
+ frontend/src/components/ProtectedRoute.test.tsx |  25 ++
+ frontend/src/components/ProtectedRoute.tsx      |  14 +
+ frontend/src/hooks/useAsyncAction.ts            |  40 ++
+ frontend/src/hooks/useAsyncResource.ts          |  43 ++
+ frontend/src/lib/api-client.test.ts             |  72 ++++
+ frontend/src/lib/api-client.ts                  | 196 ++++++++++
+ frontend/src/lib/correlation.ts                 |   9 +
+ frontend/src/lib/demo-data.ts                   | 171 ++++++++
+ frontend/src/main.tsx                           |  22 ++
+ frontend/src/pages/DashboardPage.tsx            |  74 ++++
+ frontend/src/pages/LoginPage.test.tsx           |  61 +++
+ frontend/src/pages/LoginPage.tsx                | 105 +++++
+ frontend/src/pages/LogisticsPage.test.tsx       |  36 ++
+ frontend/src/pages/LogisticsPage.tsx            | 160 ++++++++
+ frontend/src/pages/MatchingPage.test.tsx        |  80 ++++
+ frontend/src/pages/MatchingPage.tsx             | 176 +++++++++
+ frontend/src/pages/NotFoundPage.tsx             |  15 +
+ frontend/src/pages/OrdersPage.test.tsx          |  42 ++
+ frontend/src/pages/OrdersPage.tsx               | 100 +++++
+ frontend/src/pages/WhatsAppPage.test.tsx        |  47 +++
+ frontend/src/pages/WhatsAppPage.tsx             | 127 ++++++
+ frontend/src/state/app-state.test.tsx           |  43 ++
+ frontend/src/state/app-state.tsx                | 135 +++++++
+ frontend/src/styles.css                         | 495 ++++++++++++++++++++++++
+ frontend/src/test/render.tsx                    |  15 +
+ frontend/src/test/setup.ts                      |   9 +
+ frontend/src/types/api.ts                       | 189 +++++++++
+ frontend/src/vite-env.d.ts                      |   1 +
+ frontend/tsconfig.json                          |  31 ++
+ frontend/vite.config.ts                         |  32 ++
+ 46 files changed, 3053 insertions(+), 4 deletions(-)
+
