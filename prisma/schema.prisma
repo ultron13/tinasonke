@@ -1,0 +1,507 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  OPS
+  FIELD_AGENT
+  FARMER
+  BUYER
+  DRIVER
+  FINANCE
+  GOVERNMENT_BUYER
+}
+
+enum OrganizationType {
+  FARM
+  COOPERATIVE
+  RESTAURANT
+  LOGISTICS_PARTNER
+  GOVERNMENT_DEPARTMENT
+  PLATFORM
+}
+
+enum ComplianceStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum ProduceListingStatus {
+  DRAFT
+  ACTIVE
+  RESERVED
+  COLLECTED
+  EXHAUSTED
+  SUSPENDED
+  EXPIRED
+  CANCELLED
+}
+
+enum OrderStatus {
+  DRAFT
+  QUOTED
+  CONFIRMED
+  ALLOCATED
+  IN_COLLECTION
+  IN_TRANSIT
+  DELIVERED
+  ACCEPTED
+  INVOICED
+  PAID
+  CLOSED
+  CANCELLED
+  PARTIALLY_FULFILLED
+  DISPUTED
+  REFUNDED
+}
+
+enum ShipmentStatus {
+  PLANNED
+  ASSIGNED
+  COLLECTING
+  AT_HUB
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CLOSED
+  DELAYED
+  FAILED
+  RETURNED
+}
+
+enum PaymentStatus {
+  PENDING
+  AUTHORIZED
+  CAPTURED
+  SETTLED
+  RECONCILED
+  FAILED
+  REFUNDED
+  CHARGEBACK
+}
+
+enum MatchOutcome {
+  PENDING
+  SUCCESS
+  FAILED
+  REJECTED
+  EXPIRED
+}
+
+enum AllocationStatus {
+  RESERVED
+  COLLECTED
+  DELIVERED
+  RELEASED
+  DISPUTED
+  SETTLED
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  DELIVERED
+  DEAD_LETTER
+}
+
+enum LedgerEntryStatus {
+  POSTED
+  VOIDED
+}
+
+enum SlaCheckpointType {
+  COLLECTION_DUE
+  HUB_ARRIVAL_DUE
+  DELIVERY_DUE
+  BUYER_ACCEPTANCE_DUE
+  FARMER_PAYOUT_DUE
+}
+
+enum SlaCheckpointStatus {
+  PENDING
+  MET
+  MISSED
+  WAIVED
+}
+
+model User {
+  id             String        @id @default(uuid())
+  email          String        @unique
+  phone          String?       @unique
+  passwordHash   String
+  role           Role
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
+}
+
+model Organization {
+  id                String             @id @default(uuid())
+  name              String
+  type              OrganizationType
+  complianceStatus  ComplianceStatus   @default(PENDING)
+  bbbeeLevel        String?
+  popiaConsentAt    DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  deletedAt         DateTime?
+  users             User[]
+  listings          ProduceListing[]   @relation("SellerListings")
+  demands           BuyerDemand[]      @relation("BuyerDemands")
+  orders            Order[]            @relation("BuyerOrders")
+  soldAllocations   OrderAllocation[]  @relation("SellerAllocations")
+}
+
+model Product {
+  id                      String           @id @default(uuid())
+  name                    String           @unique
+  unit                    String
+  zeroRatedVat            Boolean          @default(true)
+  maxTransitHours         Int              @default(36)
+  idealTransitHours       Int              @default(24)
+  baseSpoilageRatePerHour Float            @default(0.006)
+  unrefrigeratedPenalty   Float            @default(0.08)
+  targetMinTempC          Float?
+  targetMaxTempC          Float?
+  createdAt               DateTime         @default(now())
+  updatedAt               DateTime         @updatedAt
+  listings                ProduceListing[]
+  demands                 BuyerDemand[]
+}
+
+model ProduceListing {
+  id                 String               @id @default(uuid())
+  sellerId           String
+  seller             Organization         @relation("SellerListings", fields: [sellerId], references: [id])
+  productId          String
+  product            Product              @relation(fields: [productId], references: [id])
+  productName        String
+  grade              String
+  quantityKg         Float
+  reservedQuantityKg Float                @default(0)
+  farmGatePricePerKg Float
+  harvestDate        DateTime
+  collectionWindowStart DateTime
+  collectionWindowEnd   DateTime
+  collectionPoint    String
+  latitude           Float?
+  longitude          Float?
+  status             ProduceListingStatus @default(DRAFT)
+  qualityPhotoUrls   String[]
+  reliabilityScore   Float                @default(0.8)
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  deletedAt          DateTime?
+  matchDecisions     MatchDecision[]
+  allocations        OrderAllocation[]
+  aggregationItems   AggregationBatchItem[]
+}
+
+model BuyerDemand {
+  id                    String        @id @default(uuid())
+  buyerId               String
+  buyer                 Organization  @relation("BuyerDemands", fields: [buyerId], references: [id])
+  productId             String
+  product               Product       @relation(fields: [productId], references: [id])
+  productName           String
+  quantityKg            Float
+  acceptedGrades        String[]
+  maxDeliveredPricePerKg Float
+  deliveryWindowStart   DateTime
+  deliveryWindowEnd     DateTime
+  destination           String
+  allowsSubstitution    Boolean       @default(false)
+  paymentTerms          String?
+  buyerReliabilityScore Float         @default(0.8)
+  createdAt             DateTime      @default(now())
+  matchDecisions        MatchDecision[]
+}
+
+model MatchDecision {
+  id             String       @id @default(uuid())
+  orderId        String?
+  order          Order?       @relation(fields: [orderId], references: [id])
+  demandId       String
+  demand         BuyerDemand  @relation(fields: [demandId], references: [id])
+  listingId      String
+  listing        ProduceListing @relation(fields: [listingId], references: [id])
+  score          Float
+  selected       Boolean
+  outcome        MatchOutcome @default(PENDING)
+  featureVector  Json
+  modelVersion   String
+  createdAt      DateTime     @default(now())
+}
+
+model AggregationBatch {
+  id             String                 @id @default(uuid())
+  demandId       String
+  productName    String
+  targetQuantityKg Float
+  totalQuantityKg  Float
+  supplierCount    Int
+  status         String                 @default("PLANNED")
+  createdAt      DateTime               @default(now())
+  items          AggregationBatchItem[]
+}
+
+model AggregationBatchItem {
+  id           String           @id @default(uuid())
+  batchId      String
+  batch        AggregationBatch @relation(fields: [batchId], references: [id])
+  listingId    String
+  listing      ProduceListing   @relation(fields: [listingId], references: [id])
+  quantityKg   Float
+  score        Float
+}
+
+model Order {
+  id              String            @id @default(uuid())
+  buyerId         String
+  buyer           Organization      @relation("BuyerOrders", fields: [buyerId], references: [id])
+  status          OrderStatus       @default(DRAFT)
+  totalAmount     Float
+  buyerCommission Float             @default(0)
+  sellerCommission Float            @default(0)
+  idempotencyKey  String            @unique
+  confirmedAt     DateTime?
+  deliveredAt     DateTime?
+  acceptedAt      DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  lines           OrderLine[]
+  allocations     OrderAllocation[]
+  matchDecisions  MatchDecision[]
+  shipments       Shipment[]
+  invoices        Invoice[]
+  payments        PaymentIntent[]
+}
+
+model OrderLine {
+  id          String            @id @default(uuid())
+  orderId     String
+  order       Order             @relation(fields: [orderId], references: [id])
+  productId   String
+  productName String
+  quantityKg  Float
+  unitPrice   Float
+  allocations OrderAllocation[]
+}
+
+model OrderAllocation {
+  id                 String           @id @default(uuid())
+  orderId            String
+  order              Order            @relation(fields: [orderId], references: [id])
+  orderLineId        String?
+  orderLine          OrderLine?       @relation(fields: [orderLineId], references: [id])
+  listingId          String
+  listing            ProduceListing   @relation(fields: [listingId], references: [id])
+  sellerId           String
+  seller             Organization     @relation("SellerAllocations", fields: [sellerId], references: [id])
+  quantityKg         Float
+  farmGatePricePerKg Float
+  deliveredPricePerKg Float
+  status             AllocationStatus @default(RESERVED)
+  reservedAt         DateTime         @default(now())
+  collectedAt        DateTime?
+  deliveredAt        DateTime?
+  releasedAt         DateTime?
+  releaseReason      String?
+  createdAt          DateTime         @default(now())
+}
+
+model RouteBatch {
+  id                 String      @id @default(uuid())
+  corridor           String
+  plannedDate        DateTime
+  coldChainRequired  Boolean
+  viableLoadKg       Float
+  score              Float
+  optimizerTrace     Json
+  createdAt          DateTime    @default(now())
+  shipments          Shipment[]
+}
+
+model Shipment {
+  id              String         @id @default(uuid())
+  orderId         String
+  order           Order          @relation(fields: [orderId], references: [id])
+  routeBatchId    String?
+  routeBatch      RouteBatch?    @relation(fields: [routeBatchId], references: [id])
+  corridor        String
+  status          ShipmentStatus @default(PLANNED)
+  carrierName     String?
+  coldChainRequired Boolean
+  costPerKg       Float
+  slaRiskScore    Float
+  plannedAt       DateTime       @default(now())
+  deliveredAt     DateTime?
+  gpsPings        GpsPing[]
+  etaSnapshots    EtaSnapshot[]
+}
+
+model PaymentIntent {
+  id           String        @id @default(uuid())
+  orderId      String
+  order        Order         @relation(fields: [orderId], references: [id])
+  pspReference String
+  status       PaymentStatus @default(PENDING)
+  amount       Float
+  createdAt    DateTime      @default(now())
+}
+
+model Invoice {
+  id            String   @id @default(uuid())
+  orderId       String
+  order         Order    @relation(fields: [orderId], references: [id])
+  invoiceNumber String   @unique
+  amount        Float
+  issuedAt      DateTime @default(now())
+}
+
+model PayoutInstruction {
+  id            String        @id @default(uuid())
+  allocationId  String
+  pspReference  String?
+  amount        Float
+  status        PaymentStatus @default(PENDING)
+  scheduledAt   DateTime      @default(now())
+}
+
+model LedgerAccount {
+  id            String        @id @default(uuid())
+  code          String        @unique
+  name          String
+  debitEntries  LedgerEntry[] @relation("DebitAccount")
+  creditEntries LedgerEntry[] @relation("CreditAccount")
+}
+
+model LedgerEntry {
+  id              String            @id @default(uuid())
+  transactionId   String
+  idempotencyKey  String            @unique
+  debitAccountId  String
+  debitAccount    LedgerAccount     @relation("DebitAccount", fields: [debitAccountId], references: [id])
+  creditAccountId String
+  creditAccount   LedgerAccount     @relation("CreditAccount", fields: [creditAccountId], references: [id])
+  amount          Float
+  currency        String            @default("ZAR")
+  status          LedgerEntryStatus @default(POSTED)
+  createdAt       DateTime          @default(now())
+}
+
+model SlaCheckpoint {
+  id          String              @id @default(uuid())
+  type        SlaCheckpointType
+  status      SlaCheckpointStatus @default(PENDING)
+  dueAt       DateTime
+  metAt       DateTime?
+  orderId     String?
+  shipmentId  String?
+  routeBatchId String?
+  rootCause   String?
+  createdAt   DateTime            @default(now())
+}
+
+model GpsPing {
+  id          String   @id @default(uuid())
+  shipmentId  String
+  shipment    Shipment @relation(fields: [shipmentId], references: [id])
+  latitude    Float
+  longitude   Float
+  speedKph    Float?
+  recordedAt  DateTime @default(now())
+}
+
+model EtaSnapshot {
+  id                  String   @id @default(uuid())
+  shipmentId           String
+  shipment             Shipment @relation(fields: [shipmentId], references: [id])
+  targetStopId         String
+  etaTimestamp         DateTime
+  distanceRemainingKm  Float
+  confidenceScore      Float
+  lateRiskScore        Float
+  createdAt            DateTime @default(now())
+}
+
+model WhatsAppRawMessage {
+  id          String   @id @default(uuid())
+  provider    String
+  payload     Json
+  direction   String
+  receivedAt  DateTime @default(now())
+}
+
+model WhatsAppMessage {
+  id                String   @id @default(uuid())
+  providerMessageId String?  @unique
+  phone             String
+  direction         String
+  body              String?
+  mediaUrl          String?
+  createdAt         DateTime @default(now())
+}
+
+model ContactPolicyViolation {
+  id          String   @id @default(uuid())
+  threadId    String?
+  phone       String?
+  messageText String
+  reason      String
+  severity    String
+  createdAt   DateTime @default(now())
+}
+
+model PlatformMessageThread {
+  id        String   @id @default(uuid())
+  buyerId   String?
+  sellerId  String?
+  alias     String   @unique
+  createdAt DateTime @default(now())
+}
+
+model IntegrationOutbox {
+  id             String       @id @default(uuid())
+  eventType      String
+  payload        Json
+  idempotencyKey String       @unique
+  retryCount     Int          @default(0)
+  nextRetryAt    DateTime     @default(now())
+  status         OutboxStatus @default(PENDING)
+  correlationId  String
+  causationId    String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model DomainEventStore {
+  id             String   @id @default(uuid())
+  eventType      String
+  eventVersion   Int
+  streamId       String
+  streamType     String
+  sequence       Int
+  payload        Json
+  correlationId  String
+  causationId    String?
+  createdAt      DateTime @default(now())
+
+  @@unique([streamId, sequence])
+}
+
+model EventReplayCheckpoint {
+  id           String   @id @default(uuid())
+  consumerName String   @unique
+  lastEventId   String?
+  updatedAt     DateTime @updatedAt
+}
