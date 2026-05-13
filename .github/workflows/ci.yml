@@ -1,42 +1,206 @@
 name: CI
 
 on:
-  pull_request:
   push:
-    branches: [main]
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  validate:
+  quality:
+    name: Lint, Build, Prisma Validate, Audit
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      NODE_ENV: test
+      CI: true
+      DATABASE_URL: postgresql://farmconnect:farmconnect@localhost:5432/farmconnect_test?schema=public
+      REDIS_URL: redis://localhost:6379
+      JWT_SECRET: test-jwt-secret
+      SESSION_SECRET: test-session-secret
+      WHATSAPP_SESSION_TTL_SECONDS: 3600
+      LOG_LEVEL: error
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate Prisma schema
+        run: npx prisma validate
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Run linting
+        run: npm run lint
+
+      - name: Build TypeScript
+        run: npm run build
+
+      - name: Run high-severity dependency audit
+        run: npm audit --audit-level=high
+
+  unit-tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
     services:
       postgres:
         image: postgres:16-alpine
         env:
           POSTGRES_USER: farmconnect
           POSTGRES_PASSWORD: farmconnect
-          POSTGRES_DB: farmconnect
+          POSTGRES_DB: farmconnect_test
         ports:
           - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U farmconnect -d farmconnect_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
       redis:
         image: redis:7-alpine
         ports:
           - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
     env:
-      DATABASE_URL: postgresql://farmconnect:farmconnect@localhost:5432/farmconnect?schema=public
+      NODE_ENV: test
+      CI: true
+      DATABASE_URL: postgresql://farmconnect:farmconnect@localhost:5432/farmconnect_test?schema=public
       REDIS_URL: redis://localhost:6379
-      JWT_SECRET: ci-secret-ci-secret-ci-secret-ci-secret
-      WHATSAPP_WEBHOOK_SECRET: ci-whatsapp-secret
-      PAYMENT_WEBHOOK_SECRET: ci-payment-secret
-      WHATSAPP_SESSION_TTL_SECONDS: "1800"
+      JWT_SECRET: test-jwt-secret
+      SESSION_SECRET: test-session-secret
+      WHATSAPP_SESSION_TTL_SECONDS: 3600
+      LOG_LEVEL: error
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 20
           cache: npm
-      - run: npm ci
-      - run: npm run prisma:validate
-      - run: npm run prisma:generate
-      - run: npm run build
-      - run: npm test
-      - run: npm run audit:high
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate Prisma schema
+        run: npx prisma validate
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Apply database schema
+        run: npx prisma db push --skip-generate
+
+      - name: Run unit tests
+        run: npm run test:unit
+
+  playwright-tests:
+    name: Playwright Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: farmconnect
+          POSTGRES_PASSWORD: farmconnect
+          POSTGRES_DB: farmconnect_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U farmconnect -d farmconnect_e2e"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      NODE_ENV: test
+      CI: true
+      DATABASE_URL: postgresql://farmconnect:farmconnect@localhost:5432/farmconnect_e2e?schema=public
+      REDIS_URL: redis://localhost:6379
+      JWT_SECRET: test-jwt-secret
+      SESSION_SECRET: test-session-secret
+      WHATSAPP_SESSION_TTL_SECONDS: 3600
+      LOG_LEVEL: error
+      BASE_URL: http://127.0.0.1:3000
+      PLAYWRIGHT_BASE_URL: http://127.0.0.1:3000
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate Prisma schema
+        run: npx prisma validate
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Apply database schema
+        run: npx prisma db push --skip-generate
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+
+      - name: Run Playwright tests
+        run: npx playwright test
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7

@@ -195,3 +195,32 @@ FILE: package.json
  frontend/playwright.config.ts               |  59 ++++
  12 files changed, 1180 insertions(+), 19 deletions(-)
 
+## 2026-05-13 17:39:58 UTC
+
+- f084d49276cf6805016a7e74d2572c34eb74cd24: build(loop-5): Create Dockerfile, docker-compose.yml, environment configura
+
+.build_log.jsonl             |   1 +
+ .dockerignore                |  27 ++++++++++
+ .env.docker                  |  54 +++++++++++++++++++
+ .env.example                 |  72 +++++++++++++++++++++----
+ .vibecoder_checkpoint.json   |   8 +--
+ CHANGELOG.md                 |  18 +++++++
+ Dockerfile                   |  56 ++++++++++++++------
+ docker-compose.yml           | 106 +++++++++++++++++++++++++++++++------
+ scripts/dev-linux.sh         |   5 ++
+ scripts/dev-macos.sh         |   5 ++
+ scripts/dev.cmd              |   5 ++
+ scripts/dev.ps1              |  35 +++++++++++++
+ scripts/dev.sh               |  29 ++++++++++
+ scripts/docker-entrypoint.sh | 122 +++++++++++++++++++++++++++++++++++++++++++
+ scripts/local-down.cmd       |   4 ++
+ scripts/local-down.ps1       |  27 ++++++++++
+ scripts/local-down.sh        |  25 +++++++++
+ scripts/local-reset.cmd      |   4 ++
+ scripts/local-reset.ps1      |  35 +++++++++++++
+ scripts/local-reset.sh       |  37 +++++++++++++
+ scripts/local-up.cmd         |   4 ++
+ scripts/local-up.ps1         |  40 ++++++++++++++
+ scripts/local-up.sh          |  40 ++++++++++++++
+ 23 files changed, 715 insertions(+), 44 deletions(-)
+
