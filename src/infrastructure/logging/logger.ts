@@ -1,36 +1,33 @@
-export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
+import pino from 'pino';
+import { env } from '../config/env';
 
-export interface LogContext {
-  correlationId?: string;
-  causationId?: string;
-  userId?: string;
-  organizationId?: string;
-  route?: string;
-  statusCode?: number;
-  durationMs?: number;
-  [key: string]: unknown;
-}
-
-function write(level: LogLevel, message: string, context: LogContext = {}): void {
-  const record = {
-    timestamp: new Date().toISOString(),
-    level,
-    message,
-    ...context
-  };
-  const line = JSON.stringify(record);
-  if (level === 'error') {
-    console.error(line);
-  } else if (level === 'warn') {
-    console.warn(line);
-  } else {
-    console.log(line);
-  }
-}
-
-export const logger = {
-  debug: (message: string, context?: LogContext) => write('debug', message, context),
-  info: (message: string, context?: LogContext) => write('info', message, context),
-  warn: (message: string, context?: LogContext) => write('warn', message, context),
-  error: (message: string, context?: LogContext) => write('error', message, context)
-};
+export const logger = pino({
+  level: env.LOG_LEVEL,
+  redact: {
+    paths: [
+      'req.headers.authorization',
+      'req.headers.cookie',
+      'headers.authorization',
+      'headers.cookie',
+      'password',
+      'token',
+      'accessToken',
+      'refreshToken',
+      'JWT_SECRET',
+      'SESSION_SECRET',
+      'TWILIO_AUTH_TOKEN',
+      'PSP_API_KEY',
+      'R2_SECRET_ACCESS_KEY',
+      '*.password',
+      '*.token',
+      '*.accessToken',
+      '*.refreshToken',
+    ],
+    censor: '[REDACTED]',
+  },
+  base: {
+    service: 'farmconnect-sa',
+    environment: env.NODE_ENV,
+  },
+  timestamp: pino.stdTimeFunctions.isoTime,
+});

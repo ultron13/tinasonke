@@ -1,19 +1,31 @@
-import type { RequestHandler } from 'express';
-import type { AnyZodObject } from 'zod';
-import { ValidationError } from '../../../shared/errors';
+import type { NextFunction, Request, Response } from 'express';
+import type { AnyZodObject, ZodError, ZodTypeAny } from 'zod';
 
-export const validate = (schema: AnyZodObject): RequestHandler => (req, _res, next) => {
-  const parsed = schema.safeParse({
-    body: req.body,
-    query: req.query,
-    params: req.params,
-    headers: req.headers
-  });
+type ValidationTarget = 'body' | 'query' | 'params';
 
-  if (!parsed.success) return next(new ValidationError(parsed.error.flatten()));
+export function validate(target: ValidationTarget, schema: AnyZodObject | ZodTypeAny) {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const result = schema.safeParse(req[target]);
 
-  req.body = parsed.data.body ?? req.body;
-  req.query = parsed.data.query ?? req.query;
-  req.params = parsed.data.params ?? req.params;
-  next();
-};
+    if (!result.success) {
+      res.status(400).json({
+        error: 'Validation failed',
+        code: 'VALIDATION_FAILED',
+        correlationId: req.correlationId,
+        details: formatZodError(result.error),
+      });
+      return;
+    }
+
+    req[target] = result.data;
+    next();
+  };
+}
+
+function formatZodError(error: ZodError) {
+  return error.issues.map((issue) => ({
+    path: issue.path.join('.'),
+    message: issue.message,
+    code: issue.code,
+  }));
+}

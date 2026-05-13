@@ -1,48 +1,43 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1
 
 FROM node:20-alpine AS base
-
 WORKDIR /app
-
-ENV NPM_CONFIG_UPDATE_NOTIFIER=false \
-    NPM_CONFIG_FUND=false \
-    NPM_CONFIG_AUDIT=false
-
-RUN apk add --no-cache \
-    curl \
-    libc6-compat \
-    openssl
+ENV NODE_ENV=production
+RUN apk add --no-cache openssl dumb-init
 
 FROM base AS deps
-
+ENV NODE_ENV=development
 COPY package*.json ./
-
-RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+RUN npm ci
 
 FROM deps AS build
-
-ARG DATABASE_URL="postgresql://farmconnect:farmconnect_dev_password@localhost:5432/farmconnect?schema=public"
-ENV DATABASE_URL=${DATABASE_URL}
-
-COPY . .
-
-RUN if [ -f prisma/schema.prisma ]; then npx prisma generate; fi
-
+COPY tsconfig.json ./
+COPY prisma ./prisma
+COPY src ./src
+COPY public ./public
+RUN npx prisma generate
 RUN npm run build
 
 FROM base AS runtime
+ENV NODE_ENV=production
+WORKDIR /app
 
-ENV NODE_ENV=production \
-    PORT=3000
+COPY package*.json ./
+RUN npm ci --omit=dev && npm cache clean --force
 
-COPY --from=build /app /app
+COPY prisma ./prisma
+COPY --from=build /app/node_modules/.prisma ./node_modules/.prisma
+COPY --from=build /app/node_modules/@prisma ./node_modules/@prisma
+COPY --from=build /app/dist ./dist
+COPY --from=build /app/public ./public
 
-RUN chmod +x /app/scripts/docker-entrypoint.sh \
-    && chown -R node:node /app
+RUN addgroup -g 1001 -S nodejs \
+  && adduser -S farmconnect -u 1001 \
+  && chown -R farmconnect:nodejs /app
 
-USER node
+USER farmconnect
 
 EXPOSE 3000
 
-ENTRYPOINT ["/app/scripts/docker-entrypoint.sh"]
-CMD ["api"]
+ENTRYPOINT ["dumb-init", "--"]
+CMD ["node", "dist/server.js"]

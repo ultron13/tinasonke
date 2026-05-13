@@ -1,30 +1,52 @@
-import { NextFunction, Request, Response } from 'express';
-import { AppError } from '../../../shared/errors';
-import { env } from '../../../infrastructure/config/env';
+import type { ErrorRequestHandler } from 'express';
+import { ZodError } from 'zod';
 import { logger } from '../../../infrastructure/logging/logger';
+import { env } from '../../../infrastructure/config/env';
 
-export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction): void {
-  const appError =
-    err instanceof AppError
-      ? err
-      : new AppError('INTERNAL_SERVER_ERROR', 'Internal server error', 500, env.NODE_ENV === 'development' ? String(err) : undefined);
+export const notFoundHandler: ErrorRequestHandler = (err, req, res, next) => {
+  next(err);
+};
 
-  logger.error(appError.message, {
-    correlationId: req.correlationId,
-    userId: req.user?.id,
-    organizationId: req.user?.organizationId,
-    route: `${req.method} ${req.originalUrl}`,
-    statusCode: appError.statusCode,
-    details: appError.details,
-    stack: env.NODE_ENV === 'development' ? (err as Error)?.stack : undefined
-  });
+export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
+  const correlationId = req.correlationId;
 
-  res.status(appError.statusCode).json({
-    error: {
-      code: appError.code,
-      message: appError.message,
-      details: appError.details ?? []
+  if (err instanceof ZodError) {
+    res.status(400).json({
+      error: 'Validation failed',
+      code: 'VALIDATION_FAILED',
+      correlationId,
+      details: err.issues.map((issue) => ({
+        path: issue.path.join('.'),
+        message: issue.message,
+        code: issue.code,
+      })),
+    });
+    return;
+  }
+
+  const statusCode = typeof err?.statusCode === 'number' && err.statusCode >= 400 && err.statusCode < 600
+    ? err.statusCode
+    : 500;
+
+  const safeMessage =
+    statusCode >= 500 && env.NODE_ENV === 'production'
+      ? 'Internal server error'
+      : err?.message || 'Internal server error';
+
+  logger.error(
+    {
+      err,
+      correlationId,
+      path: req.path,
+      method: req.method,
+      statusCode,
     },
-    correlationId: req.correlationId
+    'HTTP request failed',
+  );
+
+  res.status(statusCode).json({
+    error: safeMessage,
+    code: statusCode >= 500 ? 'INTERNAL_ERROR' : 'REQUEST_FAILED',
+    correlationId,
   });
-}
+};

@@ -1,103 +1,91 @@
-name: farmconnect-sa
-
-x-app-build: &app-build
-  context: .
-  dockerfile: Dockerfile
-
-x-common-env: &common-env
-  NODE_ENV: ${NODE_ENV:-development}
-  LOG_LEVEL: ${LOG_LEVEL:-info}
-  DATABASE_URL: postgresql://${POSTGRES_USER:-farmconnect}:${POSTGRES_PASSWORD:-farmconnect_dev_password}@postgres:5432/${POSTGRES_DB:-farmconnect}?schema=public
-  REDIS_URL: redis://redis:6379
-  BULLMQ_REDIS_URL: redis://redis:6379
-  CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
-  WHATSAPP_SESSION_TTL_SECONDS: ${WHATSAPP_SESSION_TTL_SECONDS:-1800}
-  CORRELATION_ID_HEADER: ${CORRELATION_ID_HEADER:-x-correlation-id}
-
 services:
   postgres:
     image: postgres:16-alpine
+    container_name: farmconnect-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-farmconnect}
-      POSTGRES_USER: ${POSTGRES_USER:-farmconnect}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-farmconnect_dev_password}
+      POSTGRES_USER: farmconnect
+      POSTGRES_PASSWORD: farmconnect
+      POSTGRES_DB: farmconnect
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "5432:5432"
     volumes:
-      - farmconnect-postgres-data:/var/lib/postgresql/data
+      - farmconnect_postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""
-        ]
-      interval: 5s
+      test: ["CMD-SHELL", "pg_isready -U farmconnect -d farmconnect"]
+      interval: 10s
       timeout: 5s
-      retries: 20
+      retries: 10
 
   redis:
     image: redis:7-alpine
+    container_name: farmconnect-redis
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
     ports:
-      - "${REDIS_PORT:-6379}:6379"
+      - "6379:6379"
     volumes:
-      - farmconnect-redis-data:/data
+      - farmconnect_redis_data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-
-  api:
-    build: *app-build
-    image: farmconnect-sa-app:local
-    restart: unless-stopped
-    env_file:
-      - ${FARMCONNECT_ENV_FILE:-.env.docker}
-    environment:
-      <<: *common-env
-      PORT: ${API_PORT:-3000}
-      API_PORT: ${API_PORT:-3000}
-      RUN_DB_MIGRATIONS: ${RUN_DB_MIGRATIONS:-true}
-      PRISMA_MIGRATION_COMMAND: ${PRISMA_MIGRATION_COMMAND:-auto}
-    ports:
-      - "${API_PORT:-3000}:${API_PORT:-3000}"
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    command: ["api"]
-    healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "curl -fsS \"http://localhost:${API_PORT:-3000}/api/v1/health\" || curl -fsS \"http://localhost:${API_PORT:-3000}/health\""
-        ]
       interval: 10s
       timeout: 5s
-      retries: 30
-      start_period: 20s
+      retries: 10
 
-  worker:
-    build: *app-build
-    image: farmconnect-sa-app:local
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: farmconnect-api
     restart: unless-stopped
-    env_file:
-      - ${FARMCONNECT_ENV_FILE:-.env.docker}
-    environment:
-      <<: *common-env
-      RUN_DB_MIGRATIONS: "false"
-      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-5}
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-    command: ["worker"]
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://farmconnect:farmconnect@postgres:5432/farmconnect?schema=public
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: replace-with-at-least-32-random-characters
+      SESSION_SECRET: replace-with-at-least-32-random-characters
+      WHATSAPP_SESSION_TTL_SECONDS: 3600
+      LOG_LEVEL: info
+      CORS_ORIGINS: http://localhost:3000
+      METRICS_ENABLED: "true"
+    ports:
+      - "3000:3000"
+    command: >
+      sh -c "npx prisma migrate deploy &&
+             node dist/server.js"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/v1/health | grep -q ok"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: farmconnect-worker
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://farmconnect:farmconnect@postgres:5432/farmconnect?schema=public
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: replace-with-at-least-32-random-characters
+      SESSION_SECRET: replace-with-at-least-32-random-characters
+      WHATSAPP_SESSION_TTL_SECONDS: 3600
+      LOG_LEVEL: info
+    command: ["node", "dist/worker.js"]
 
 volumes:
-  farmconnect-postgres-data:
-  farmconnect-redis-data:
+  farmconnect_postgres_data:
+  farmconnect_redis_data:
