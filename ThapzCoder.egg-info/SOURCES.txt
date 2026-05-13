@@ -1,0 +1,6 @@
+ThapzCoder.py
+pyproject.toml
+ThapzCoder.egg-info/PKG-INFO
+ThapzCoder.egg-info/SOURCES.txt
+ThapzCoder.egg-info/dependency_links.txt
+ThapzCoder.egg-info/top_level.txt

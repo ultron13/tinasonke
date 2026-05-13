@@ -1,3 +1,4 @@
+[project]
 name = "mzanzi-market"
 version = "0.1.0"
 description = "Mzanzi Market"

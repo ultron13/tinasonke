@@ -160,7 +160,7 @@ Output every file in full. Do not skip files. Do not add features beyond the spe
 agent = Agent(
     name="VibeCoder",
     instructions=SYSTEM_PROMPT,
-    model=OpenAIChatCompletionsModel(model="deepseek/deepseek-v3.2", openai_client=client),
+    model=OpenAIChatCompletionsModel(model="gpt-5.5", openai_client=client),
 )
 
 critic_agent = Agent(
@@ -180,7 +180,7 @@ critic_agent = Agent(
 If the code has issues, output corrected files using the FILE: format.
 If everything looks good, reply ONLY with: LGTM
 """,
-    model=OpenAIChatCompletionsModel(model="deepseek/deepseek-v3.2", openai_client=client),
+    model=OpenAIChatCompletionsModel(model="gpt-5.5", openai_client=client),
 )
 
 readiness_agent = Agent(
@@ -223,7 +223,7 @@ Output a JSON block with this exact schema:
 
 Only output the JSON block. No extra text.
 """,
-    model=OpenAIChatCompletionsModel(model="deepseek/deepseek-v3.2", openai_client=client),
+    model=OpenAIChatCompletionsModel(model="gpt-5.5", openai_client=client),
 )
 
 phases_agent = Agent(
@@ -256,7 +256,7 @@ For each phase, output a JSON entry with this schema:
 
 Only output the JSON block. No extra text.
 """,
-    model=OpenAIChatCompletionsModel(model="deepseek/deepseek-v3.2", openai_client=client),
+    model=OpenAIChatCompletionsModel(model="gpt-5.5", openai_client=client),
 )
 
 # =============================================================================
