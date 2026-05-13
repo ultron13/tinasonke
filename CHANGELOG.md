@@ -1,5 +1,9 @@
 # Changelog
 
+All notable changes are documented here.
+
+# Changelog
+
 ## 0.1.0
 
 - Added Express TypeScript backend skeleton for FarmConnect SA.
@@ -10,3 +14,114 @@
 - Added public and protected API route surfaces for health, auth, matching, aggregation, logistics
 
 FILE: package.json
+## 2026-05-13 17:24:52 UTC
+
+- e60eec8ab4588931fbdef83c0e7f0847377d620d: build(loop-2): Implement the backend using a test-driven approach. Create u
+
+.build_log.jsonl                                   |   1 +
+ .env.example                                       |  12 +
+ .github/workflows/ci.yml                           |  42 ++
+ .github/workflows/deploy-fly.yml                   |  25 +
+ .vibecoder_checkpoint.json                         |   9 +
+ CHANGELOG.md                                       |  10 +-
+ Dockerfile                                         |  22 +
+ docker-compose.yml                                 |  29 ++
+ fly.api.toml                                       |  31 ++
+ fly.worker.toml                                    |  11 +
+ package.json                                       |  52 +++
+ prisma/schema.prisma                               | 507 +++++++++++++++++++++
+ src/app.ts                                         |  25 +
+ src/application/aggregation/AggregationPlanner.ts  | 111 +++++
+ src/application/aggregation/aggregation-service.ts |  63 +++
+ .../events/IntegrationEventPublisher.ts            |  11 +
+ src/application/logistics/RoutePlanningEngine.ts   |  89 ++++
+ src/application/logistics/logistics-engine.ts      |  74 +++
+ src/application/matching/MatchingEngine.ts         | 156 +++++++
+ src/application/matching/MatchingFeatureVector.ts  |  16 +
+ src/application/matching/matching-engine.ts        | 139 ++++++
+ src/application/matching/types.ts                  |  52 +++
+ src/application/orders/CreateOrderUseCase.ts       |  40 ++
+ src/application/orders/order-service.ts            |  56 +++
+ src/application/payments/PostLedgerEntryUseCase.ts |  19 +
+ src/application/payments/ledger-service.ts         |  24 +
+ src/application/whatsapp/ContactPolicyScanner.ts   |  31 ++
+ .../whatsapp/ProcessInboundWhatsAppUseCase.ts      |  73 +++
+ .../whatsapp/WhatsAppBotStateMachine.ts            |  92 ++++
+ src/application/whatsapp/whatsapp-state-machine.ts |  78 ++++
+ src/domain/catalog/Product.ts                      |  31 ++
+ src/domain/common/DomainEvent.ts                   |  11 +
+ src/domain/common/Role.ts                          |   9 +
+ src/domain/demand/BuyerDemand.ts                   |  16 +
+ src/domain/orders/Order.ts                         |  72 +++
+ src/domain/organizations/Organization.ts           |  19 +
+ src/domain/payments/Ledger.ts                      |  34 ++
+ src/domain/supply/ProduceListing.ts                |  83 ++++
+ src/domain/supply/ProduceListingRepository.ts      |   7 +
+ src/domain/whatsapp/WhatsAppProvider.ts            |  15 +
+ src/domain/whatsapp/WhatsAppSession.ts             |  21 +
+ src/domain/whatsapp/WhatsAppSessionStore.ts        |   7 +
+ src/infrastructure/auth/JwtService.ts              |  19 +
+ src/infrastructure/auth/PasswordHasher.ts          |  12 +
+ src/infrastructure/config/env.ts                   |  19 +
+ src/infrastructure/events/outbox.ts                |  42 ++
+ src/infrastructure/logging/logger.ts               |  36 ++
+ src/infrastructure/metrics/metrics.ts              |  60 +++
+ src/infrastructure/metrics/metricsRegistry.ts      |  66 +++
+ .../repositories/InMemoryRepositories.ts           |  97 ++++
+ src/interfaces/http/app.ts                         |  60 +++
+ .../http/controllers/AggregationController.ts      |  36 ++
+ src/interfaces/http/controllers/AuthController.ts  |  58 +++
+ .../http/controllers/HealthController.ts           |  12 +
+ .../http/controllers/LogisticsController.ts        |  29 ++
+ .../http/controllers/MatchingController.ts         |  32 ++
+ .../http/controllers/MetricsController.ts          |  13 +
+ src/interfaces/http/controllers/OrderController.ts |  21 +
+ .../http/controllers/WebhookController.ts          |  45 ++
+ src/interfaces/http/middleware/auth.ts             |  36 ++
+ src/interfaces/http/middleware/correlationId.ts    |   9 +
+ src/interfaces/http/middleware/error-handler.ts    |  26 ++
+ src/interfaces/http/middleware/errorHandler.ts     |  30 ++
+ .../http/middleware/metrics-middleware.ts          |  14 +
+ src/interfaces/http/middleware/notFound.ts         |  12 +
+ src/interfaces/http/middleware/requestLogger.ts    |  26 ++
+ src/interfaces/http/middleware/validate.ts         |  19 +
+ src/interfaces/http/openapi.ts                     |  21 +
+ src/interfaces/http/openapi/openApiDocument.ts     |  66 +++
+ src/interfaces/http/routes.ts                      | 229 ++++++++++
+ src/interfaces/http/routes/aggregationRoutes.ts    |  16 +
+ src/interfaces/http/routes/authRoutes.ts           |  18 +
+ src/interfaces/http/routes/healthRoutes.ts         |   7 +
+ src/interfaces/http/routes/logisticsRoutes.ts      |  38 ++
+ src/interfaces/http/routes/matchingRoutes.ts       |  65 +++
+ src/interfaces/http/routes/metricsRoutes.ts        |   7 +
+ src/interfaces/http/routes/openApiRoutes.ts        |   8 +
+ src/interfaces/http/routes/orderRoutes.ts          |  23 +
+ src/interfaces/http/routes/webhookRoutes.ts        |  23 +
+ src/interfaces/http/types.ts                       |  15 +
+ src/server.ts                                      |   8 +
+ src/shared/correlation.ts                          |   9 +
+ src/shared/errors.ts                               |  28 ++
+ src/shared/id.ts                                   |   5 +
+ src/shared/time.ts                                 |   7 +
+ src/worker.ts                                      |  19 +
+ tests/aggregation-service.test.ts                  |  27 ++
+ tests/api-routes.test.ts                           |  58 +++
+ tests/fixtures.ts                                  |  63 +++
+ tests/integration/apiRoutes.test.ts                | 172 +++++++
+ tests/logistics-engine.test.ts                     |  46 ++
+ tests/matching-engine.test.ts                      |  23 +
+ tests/order-and-ledger.test.ts                     |  45 ++
+ tests/unit/AggregationPlanner.test.ts              |  96 ++++
+ tests/unit/AuthServices.test.ts                    |  21 +
+ tests/unit/ContactPolicyScanner.test.ts            |  13 +
+ tests/unit/Ledger.test.ts                          |  38 ++
+ tests/unit/MatchingEngine.test.ts                  |  37 ++
+ tests/unit/Order.test.ts                           |  46 ++
+ tests/unit/ProduceListing.test.ts                  |  30 ++
+ tests/unit/RoutePlanningEngine.test.ts             |  40 ++
+ tests/unit/WhatsAppBotStateMachine.test.ts         |  23 +
+ tests/whatsapp-state-machine.test.ts               |  22 +
+ tsconfig.json                                      |  18 +
+ vitest.config.ts                                   |  19 +
+ 105 files changed, 4502 insertions(+), 1 deletion(-)
+
